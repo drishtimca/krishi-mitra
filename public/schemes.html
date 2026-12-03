@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Government Schemes – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="color:var(--primary);">🏛️ Verified Government Agriculture Schemes</h3>
+              <p style="font-size:0.88rem; color:var(--muted);">Information based on official Government of India portals</p>
+            </div>
+            <input id="schemeSearch" class="input" style="max-width:260px;" placeholder="Search scheme..." />
+          </div>
+        </div>
+
+        <div id="schemesGrid" class="grid-2"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    initLayout('schemes', '🏛️ Government Schemes');
+
+    const SCHEMES = [
+      {
+        title: 'PM-KISAN Samman Nidhi',
+        benefit: '₹6,000 per year in 3 equal installments directly to bank account.',
+        eligibility: 'All landholding farmer families across India.',
+        apply: 'pmkisan.gov.in or nearest CSC center.',
+        source: 'Ministry of Agriculture & Farmers Welfare (pmkisan.gov.in)',
+        updated: '30 Nov 2026',
+      },
+      {
+        title: 'Pradhan Mantri Fasal Bima Yojana (PMFBY)',
+        benefit: 'Crop insurance against natural calamities, pests, and diseases.',
+        eligibility: 'Farmers growing notified crops (2% Kharif, 1.5% Rabi premium).',
+        apply: 'pmfby.gov.in or via your bank / KCC.',
+        source: 'PMFBY Official Portal (pmfby.gov.in)',
+        updated: '30 Nov 2026',
+      },
+      {
+        title: 'Kisan Credit Card (KCC)',
+        benefit: 'Short-term crop loans up to ₹3 Lakh at 4% effective interest rate.',
+        eligibility: 'Farmers, tenant farmers, and sharecroppers.',
+        apply: 'Any nationalized or cooperative bank with land & ID documents.',
+        source: 'NABARD / RBI Guidelines',
+        updated: '30 Nov 2026',
+      },
+      {
+        title: 'Soil Health Card Scheme',
+        benefit: 'Free soil nutrient testing & crop-wise fertilizer recommendation.',
+        eligibility: 'All farmers across India.',
+        apply: 'Nearest Krishi Vigyan Kendra (KVK) or State Agriculture Dept.',
+        source: 'Soil Health Portal (soilhealth.dac.gov.in)',
+        updated: '30 Nov 2026',
+      },
+    ];
+
+    function renderSchemes() {
+      const q = document.getElementById('schemeSearch').value.trim().toLowerCase();
+      const filtered = SCHEMES.filter(
+        (s) => s.title.toLowerCase().includes(q) || s.benefit.toLowerCase().includes(q)
+      );
+      document.getElementById('schemesGrid').innerHTML = filtered
+        .map(
+          (s) => `
+          <div class="card">
+            <span class="badge badge-amber" style="margin-bottom:8px;">Verified Govt Scheme</span>
+            <h3 style="margin-bottom:8px; color:var(--primary);">${s.title}</h3>
+            <p style="font-size:0.9rem; margin-bottom:6px;"><strong>Benefit:</strong> ${s.benefit}</p>
+            <p style="font-size:0.88rem; color:var(--muted); margin-bottom:6px;"><strong>Eligibility:</strong> ${s.eligibility}</p>
+            <p style="font-size:0.88rem; margin-bottom:10px;"><strong>How to Apply:</strong> ${s.apply}</p>
+            <div style="font-size:0.78rem; color:var(--muted); border-top:1px solid var(--border); padding-top:8px;">
+              Source: ${s.source} • <strong>Last Updated:</strong> ${s.updated}
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    document.getElementById('schemeSearch').addEventListener('input', renderSchemes);
+    renderSchemes();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krishi Mitra – Redirecting</title>
+  <script>
+    const user = localStorage.getItem('km_user');
+    window.location.href = user ? '/dashboard.html' : '/login.html';
+  </script>
+</head>
+<body></body>
+</html>

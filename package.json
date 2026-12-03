@@ -1,0 +1,10 @@
+{
+  "name": "krishi-mitra",
+  "version": "1.0.0",
+  "description": "Krishi Mitra - Farmer's Friend Dashboard (HTML5, CSS3, JavaScript ES6, Node.js, Express, MongoDB)",
+  "scripts": {
+    "dev": "node backend/server.js",
+    "start": "node backend/server.js",
+    "seed": "node backend/seed.js"
+  }
+}

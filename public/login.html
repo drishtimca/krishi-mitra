@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">🌾 Krishi Mitra</div>
+      <h2 style="margin-bottom:4px;">Welcome Back</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:20px;">
+        Sign in to access your Farmer's Friend Dashboard
+      </p>
+
+      <div id="errorBox" class="alert alert-error" style="display:none;"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" class="input" required placeholder="farmer@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" class="input" required minlength="6" placeholder="Min 6 characters" />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width:100%;">Login</button>
+      </form>
+
+      <div style="margin-top:16px; padding:12px; border-radius:10px; background:#f3f9f4; font-size:0.84rem; color:var(--muted);">
+        <strong>Demo Account:</strong><br />
+        Email: <code>farmer@example.com</code> | Password: <code>password123</code>
+      </div>
+
+      <p style="text-align:center; margin-top:16px; font-size:0.9rem;">
+        New to Krishi Mitra? <a href="/register.html" style="color:var(--primary); font-weight:700;">Register here</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    if (getUser()) window.location.href = '/dashboard.html';
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('errorBox');
+      const btn = document.getElementById('loginBtn');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const data = await apiFetch('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        saveUser(data);
+        window.location.href = '/dashboard.html';
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login';
+      }
+    });
+  </script>
+</body>
+</html>

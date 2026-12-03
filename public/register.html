@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card" style="max-width:500px;">
+      <div class="auth-brand">🌾 Krishi Mitra</div>
+      <h2 style="margin-bottom:4px;">Create Farmer Account</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:20px;">
+        Register to manage crops, weather & AI farming advice
+      </p>
+
+      <div id="errorBox" class="alert alert-error" style="display:none;"></div>
+
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input id="name" type="text" class="input" required placeholder="e.g. Ramesh Kumar" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" class="input" required placeholder="ramesh@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" class="input" required minlength="6" placeholder="Min 6 characters" />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="phone">Mobile Number</label>
+            <input id="phone" type="tel" class="input" required pattern="[0-9]{10}" placeholder="10-digit mobile" />
+          </div>
+          <div class="form-group">
+            <label for="location">Location (City, State)</label>
+            <input id="location" type="text" class="input" required placeholder="e.g. Indore, MP" />
+          </div>
+        </div>
+        <button type="submit" id="regBtn" class="btn btn-primary" style="width:100%;">Register</button>
+      </form>
+
+      <p style="text-align:center; margin-top:16px; font-size:0.9rem;">
+        Already registered? <a href="/login.html" style="color:var(--primary); font-weight:700;">Login here</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    if (getUser()) window.location.href = '/dashboard.html';
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('errorBox');
+      const btn = document.getElementById('regBtn');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const payload = {
+          name: document.getElementById('name').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value,
+          phone: document.getElementById('phone').value.trim(),
+          location: document.getElementById('location').value.trim(),
+          role: 'farmer',
+        };
+        const data = await apiFetch('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        saveUser(data);
+        window.location.href = '/dashboard.html';
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Register';
+      }
+    });
+  </script>
+</body>
+</html>

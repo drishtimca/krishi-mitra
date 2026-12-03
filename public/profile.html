@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile & Settings – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="card" style="max-width:600px;">
+          <h3 style="margin-bottom:14px; color:var(--primary);">⚙️ Profile & Settings</h3>
+          <div id="msgBox" class="alert alert-success" style="display:none;"></div>
+
+          <form id="profileForm">
+            <div class="form-group">
+              <label for="name">Full Name</label>
+              <input id="name" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="phone">Mobile Number</label>
+              <input id="phone" class="input" />
+            </div>
+            <div class="form-group">
+              <label for="location">Location (City / State)</label>
+              <input id="location" class="input" />
+            </div>
+            <div class="form-group">
+              <label for="farmSize">Farm Size (Acres)</label>
+              <input id="farmSize" class="input" />
+            </div>
+            <div class="form-group">
+              <label for="primaryCrops">Primary Crops</label>
+              <input id="primaryCrops" class="input" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const user = initLayout('profile', '⚙️ Profile & Settings');
+    if (user) {
+      document.getElementById('name').value = user.name || '';
+      document.getElementById('phone').value = user.phone || '';
+      document.getElementById('location').value = user.location || '';
+      document.getElementById('farmSize').value = user.farmSize || '';
+      document.getElementById('primaryCrops').value = user.primaryCrops || '';
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const updated = await apiFetch('/auth/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: document.getElementById('name').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            location: document.getElementById('location').value.trim(),
+            farmSize: document.getElementById('farmSize').value.trim(),
+            primaryCrops: document.getElementById('primaryCrops').value.trim(),
+          }),
+        });
+        saveUser(updated);
+        const msgBox = document.getElementById('msgBox');
+        msgBox.textContent = 'Profile updated successfully!';
+        msgBox.style.display = 'block';
+        setTimeout(() => (msgBox.style.display = 'none'), 3000);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crop Management – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div id="msgBox" class="alert alert-success" style="display:none;"></div>
+
+        <div class="card">
+          <h3 id="cropFormTitle" style="margin-bottom:14px; color:var(--primary);">🌱 Add New Crop</h3>
+          <form id="cropForm" class="form-grid">
+            <div class="form-group">
+              <label for="cName">Crop Name</label>
+              <input id="cName" class="input" required placeholder="e.g. Sharbati Wheat" />
+            </div>
+            <div class="form-group">
+              <label for="cFarmer">Farmer</label>
+              <select id="cFarmer" class="select"></select>
+            </div>
+            <div class="form-group">
+              <label for="cArea">Land Area (Acres)</label>
+              <input id="cArea" type="number" step="0.1" min="0.1" class="input" required placeholder="e.g. 5.5" />
+            </div>
+            <div class="form-group">
+              <label for="cStatus">Crop Status</label>
+              <select id="cStatus" class="select">
+                <option value="Planned">Planned</option>
+                <option value="Growing" selected>Growing</option>
+                <option value="Harvested">Harvested</option>
+                <option value="Failed">Failed</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cSow">Sowing Date</label>
+              <input id="cSow" type="date" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="cHarvest">Expected Harvest Date</label>
+              <input id="cHarvest" type="date" class="input" required />
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label for="cNotes">Notes / History</label>
+              <input id="cNotes" class="input" placeholder="Seed variety, irrigation or fertilizer notes..." />
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; gap:10px;">
+              <button type="submit" id="saveCropBtn" class="btn btn-primary">Add Crop</button>
+              <button type="button" id="cancelCropBtn" class="btn btn-outline" style="display:none;">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <h3 style="color:var(--primary);">Crop Records & History</h3>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input id="cropSearch" class="input" style="width:200px;" placeholder="Search crop..." />
+              <select id="statusFilter" class="select" style="width:160px;">
+                <option value="All">All Status</option>
+                <option value="Planned">Planned</option>
+                <option value="Growing">Growing</option>
+                <option value="Harvested">Harvested</option>
+                <option value="Failed">Failed</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Crop</th>
+                  <th>Farmer</th>
+                  <th>Area (Acres)</th>
+                  <th>Sowing</th>
+                  <th>Expected Harvest</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="cropsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const currentUser = initLayout('crops', '🌱 Crop Management & History');
+    let editingCropId = null;
+
+    async function loadFarmerDropdown() {
+      const farmers = await apiFetch('/farmers');
+      const sel = document.getElementById('cFarmer');
+      sel.innerHTML = `<option value="">Self (${currentUser.name})</option>` +
+        farmers.map((f) => `<option value="${f._id}">${f.name} (${f.region})</option>`).join('');
+    }
+
+    async function loadCrops() {
+      const search = document.getElementById('cropSearch').value.trim();
+      const status = document.getElementById('statusFilter').value;
+      const list = await apiFetch(`/crops?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+      const tbody = document.getElementById('cropsBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">No crop records found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map((c) => {
+          const badgeClass = c.status === 'Failed' ? 'badge-red' : c.status === 'Planned' ? 'badge-amber' : '';
+          return `
+            <tr>
+              <td><strong>${c.cropName}</strong></td>
+              <td>${c.farmerName || currentUser.name}</td>
+              <td>${c.landAreaAcres}</td>
+              <td>${c.sowingDate ? c.sowingDate.split('T')[0] : '-'}</td>
+              <td>${c.expectedHarvestDate ? c.expectedHarvestDate.split('T')[0] : '-'}</td>
+              <td><span class="badge ${badgeClass}">${c.status}</span></td>
+              <td style="display:flex; gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick='editCrop(${JSON.stringify(c)})'>Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCrop('${c._id}')">Delete</button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function editCrop(c) {
+      editingCropId = c._id;
+      document.getElementById('cName').value = c.cropName;
+      document.getElementById('cFarmer').value = c.farmer || '';
+      document.getElementById('cArea').value = c.landAreaAcres;
+      document.getElementById('cStatus').value = c.status;
+      document.getElementById('cSow').value = c.sowingDate ? c.sowingDate.split('T')[0] : '';
+      document.getElementById('cHarvest').value = c.expectedHarvestDate ? c.expectedHarvestDate.split('T')[0] : '';
+      document.getElementById('cNotes').value = c.notes || '';
+      document.getElementById('cropFormTitle').textContent = '✏️ Update Crop Record';
+      document.getElementById('saveCropBtn').textContent = 'Update Crop';
+      document.getElementById('cancelCropBtn').style.display = 'inline-flex';
+    }
+
+    function resetCropForm() {
+      editingCropId = null;
+      document.getElementById('cropForm').reset();
+      document.getElementById('cropFormTitle').textContent = '🌱 Add New Crop';
+      document.getElementById('saveCropBtn').textContent = 'Add Crop';
+      document.getElementById('cancelCropBtn').style.display = 'none';
+    }
+
+    async function deleteCrop(id) {
+      if (!confirm('Delete this crop record?')) return;
+      await apiFetch(`/crops/${id}`, { method: 'DELETE' });
+      loadCrops();
+    }
+
+    document.getElementById('cancelCropBtn').addEventListener('click', resetCropForm);
+    document.getElementById('cropSearch').addEventListener('input', loadCrops);
+    document.getElementById('statusFilter').addEventListener('change', loadCrops);
+
+    document.getElementById('cropForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        farmerId: document.getElementById('cFarmer').value,
+        cropName: document.getElementById('cName').value.trim(),
+        landAreaAcres: document.getElementById('cArea').value,
+        status: document.getElementById('cStatus').value,
+        sowingDate: document.getElementById('cSow').value,
+        expectedHarvestDate: document.getElementById('cHarvest').value,
+        notes: document.getElementById('cNotes').value.trim(),
+      };
+
+      if (editingCropId) {
+        await apiFetch(`/crops/${editingCropId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiFetch('/crops', { method: 'POST', body: JSON.stringify(payload) });
+      }
+
+      const msgBox = document.getElementById('msgBox');
+      msgBox.textContent = editingCropId ? 'Crop record updated!' : 'Crop record added!';
+      msgBox.style.display = 'block';
+      setTimeout(() => (msgBox.style.display = 'none'), 3000);
+      resetCropForm();
+      loadCrops();
+    });
+
+    loadFarmerDropdown();
+    loadCrops();
+  </script>
+</body>
+</html>

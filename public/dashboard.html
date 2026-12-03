@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-label">Total Registered Farmers</div>
+            <div class="stat-value" id="statFarmers">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Crops</div>
+            <div class="stat-value" id="statCrops">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Crops</div>
+            <div class="stat-value" id="statActive">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Cultivated Land</div>
+            <div class="stat-value" id="statLand">0 Acres</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:12px; color:var(--primary);">🌤️ Weather Overview</h3>
+            <div id="weatherOverview" style="color:var(--muted);">Loading weather...</div>
+            <a href="/weather.html" class="btn btn-outline btn-sm" style="margin-top:14px;">Open Full Weather Dashboard</a>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:12px; color:var(--primary);">⚡ Quick Actions</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <a href="/farmers.html" class="btn btn-primary btn-sm">+ Add Farmer</a>
+              <a href="/crops.html" class="btn btn-primary btn-sm">+ Add Crop</a>
+              <a href="/assistant.html" class="btn btn-outline btn-sm">Ask AI Assistant</a>
+              <a href="/calendar.html" class="btn btn-outline btn-sm">Crop Calendar</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:14px; color:var(--primary);">🌱 Recent Crop Activities</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Crop Name</th>
+                  <th>Farmer</th>
+                  <th>Area (Acres)</th>
+                  <th>Sowing Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentCropsBody">
+                <tr><td colspan="5" style="color:var(--muted);">Loading recent activities...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    initLayout('dashboard', '📊 Main Dashboard');
+
+    async function loadDashboard() {
+      try {
+        const [stats, weather] = await Promise.all([
+          apiFetch('/dashboard/stats'),
+          apiFetch('/weather?city=Indore'),
+        ]);
+
+        document.getElementById('statFarmers').textContent = stats.totalRegisteredFarmers;
+        document.getElementById('statCrops').textContent = stats.totalCrops;
+        document.getElementById('statActive').textContent = stats.activeCrops;
+        document.getElementById('statLand').textContent = `${stats.totalCultivatedLand} Acres`;
+
+        document.getElementById('weatherOverview').innerHTML = `
+          <div style="font-size:1.35rem; font-weight:800; color:var(--primary);">${weather.city} — ${weather.temp}°C</div>
+          <div style="text-transform:capitalize; margin-top:4px;">${weather.condition} • Humidity: ${weather.humidity}% • Wind: ${weather.windSpeed} km/h</div>
+        `;
+
+        const tbody = document.getElementById('recentCropsBody');
+        if (!stats.recentActivities || stats.recentActivities.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No crop activities yet. Add a crop from Crop Management!</td></tr>';
+        } else {
+          tbody.innerHTML = stats.recentActivities
+            .map(
+              (c) => `
+              <tr>
+                <td><strong>${c.cropName}</strong></td>
+                <td>${c.farmerName || '-'}</td>
+                <td>${c.landAreaAcres}</td>
+                <td>${c.sowingDate ? c.sowingDate.split('T')[0] : '-'}</td>
+                <td><span class="badge">${c.status}</span></td>
+              </tr>`
+            )
+            .join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

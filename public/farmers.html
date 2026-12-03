@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmer Management – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div id="msgBox" class="alert alert-success" style="display:none;"></div>
+
+        <div class="card">
+          <h3 id="formTitle" style="margin-bottom:14px; color:var(--primary);">👨‍🌾 Add New Farmer</h3>
+          <form id="farmerForm" class="form-grid">
+            <div class="form-group">
+              <label for="fName">Farmer Name</label>
+              <input id="fName" class="input" required placeholder="e.g. Mahesh Patel" />
+            </div>
+            <div class="form-group">
+              <label for="fMobile">Mobile Number</label>
+              <input id="fMobile" class="input" required pattern="[0-9]{10}" placeholder="10-digit mobile" />
+            </div>
+            <div class="form-group">
+              <label for="fState">State</label>
+              <input id="fState" class="input" required placeholder="e.g. Madhya Pradesh" />
+            </div>
+            <div class="form-group">
+              <label for="fRegion">Region / District</label>
+              <input id="fRegion" class="input" required placeholder="e.g. Indore" />
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; gap:10px;">
+              <button type="submit" id="saveBtn" class="btn btn-primary">Add Farmer</button>
+              <button type="button" id="cancelBtn" class="btn btn-outline" style="display:none;">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <h3 style="color:var(--primary);">Registered Farmer Records</h3>
+            <input id="searchInput" class="input" style="max-width:280px;" placeholder="Search name, mobile or region..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>State</th>
+                  <th>Region</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="farmersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    initLayout('farmers', '👨‍🌾 Farmer Management');
+
+    let editingId = null;
+
+    async function loadFarmers() {
+      const search = document.getElementById('searchInput').value.trim();
+      const list = await apiFetch(`/farmers?search=${encodeURIComponent(search)}`);
+      const tbody = document.getElementById('farmersBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No farmer records found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (f) => `
+          <tr>
+            <td><strong>${f.name}</strong></td>
+            <td>${f.mobileNumber}</td>
+            <td>${f.state}</td>
+            <td>${f.region}</td>
+            <td style="display:flex; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick='editFarmer(${JSON.stringify(f)})'>Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteFarmer('${f._id}')">Delete</button>
+            </td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function editFarmer(f) {
+      editingId = f._id;
+      document.getElementById('fName').value = f.name;
+      document.getElementById('fMobile').value = f.mobileNumber;
+      document.getElementById('fState').value = f.state;
+      document.getElementById('fRegion').value = f.region;
+      document.getElementById('formTitle').textContent = '✏️ Update Farmer Record';
+      document.getElementById('saveBtn').textContent = 'Update Farmer';
+      document.getElementById('cancelBtn').style.display = 'inline-flex';
+    }
+
+    function resetForm() {
+      editingId = null;
+      document.getElementById('farmerForm').reset();
+      document.getElementById('formTitle').textContent = '👨‍🌾 Add New Farmer';
+      document.getElementById('saveBtn').textContent = 'Add Farmer';
+      document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    async function deleteFarmer(id) {
+      if (!confirm('Delete this farmer record?')) return;
+      await apiFetch(`/farmers/${id}`, { method: 'DELETE' });
+      loadFarmers();
+    }
+
+    document.getElementById('cancelBtn').addEventListener('click', resetForm);
+    document.getElementById('searchInput').addEventListener('input', loadFarmers);
+
+    document.getElementById('farmerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('fName').value.trim(),
+        mobileNumber: document.getElementById('fMobile').value.trim(),
+        state: document.getElementById('fState').value.trim(),
+        region: document.getElementById('fRegion').value.trim(),
+      };
+
+      if (editingId) {
+        await apiFetch(`/farmers/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiFetch('/farmers', { method: 'POST', body: JSON.stringify(payload) });
+      }
+
+      const msgBox = document.getElementById('msgBox');
+      msgBox.textContent = editingId ? 'Farmer record updated!' : 'Farmer record added!';
+      msgBox.style.display = 'block';
+      setTimeout(() => (msgBox.style.display = 'none'), 3000);
+      resetForm();
+      loadFarmers();
+    });
+
+    loadFarmers();
+  </script>
+</body>
+</html>

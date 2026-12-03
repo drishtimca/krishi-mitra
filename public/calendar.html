@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crop Calendar – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <div>
+              <h3 style="color:var(--primary);">📅 Month-Wise Crop Calendar (महीने के अनुसार फसल कैलेंडर)</h3>
+              <p style="font-size:0.88rem; color:var(--muted);">Easy month-by-month guide so you never get confused between seasons</p>
+            </div>
+            <select id="monthFilter" class="select" style="width:220px;">
+              <option value="All">All Months (सभी महीने)</option>
+              <option value="June – July">June – July (जून – जुलाई)</option>
+              <option value="August – September">August – September (अगस्त – सितम्बर)</option>
+              <option value="October – November">October – November (अक्टूबर – नवम्बर)</option>
+              <option value="December – February">December – February (दिसम्बर – फरवरी)</option>
+              <option value="March – May">March – May (मार्च – मई)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sowing Months (बुवाई के महीने)</th>
+                  <th>Weather / Season</th>
+                  <th>Best Crops to Grow (मुख्य फसलें)</th>
+                  <th>Harvest Months (कटाई के महीने)</th>
+                  <th>General NPK Guide</th>
+                </tr>
+              </thead>
+              <tbody id="calendarBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:14px; color:var(--primary);">🧪 General Fertilizer Information</h3>
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge" style="margin-bottom:8px;">Nitrogen</span>
+            <h4>Urea (46% N)</h4>
+            <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Supports vegetative leaf and stem growth. Apply in 2–3 split doses on moist soil.</p>
+          </div>
+          <div class="card">
+            <span class="badge" style="margin-bottom:8px;">Phosphorus</span>
+            <h4>DAP (18% N, 46% P)</h4>
+            <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Promotes strong root development. Best applied as a basal dose at sowing time.</p>
+          </div>
+          <div class="card">
+            <span class="badge" style="margin-bottom:8px;">Potassium</span>
+            <h4>MOP (60% K)</h4>
+            <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Improves disease resistance, grain weight, and drought tolerance.</p>
+          </div>
+          <div class="card">
+            <span class="badge" style="margin-bottom:8px;">Organic</span>
+            <h4>Vermicompost / FYM</h4>
+            <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Improves soil microbes and water retention. Mix 5–10 tonnes/ha during land prep.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    initLayout('calendar', '📅 Month-Wise Crop Calendar');
+
+    const CALENDAR_DATA = [
+      {
+        months: 'June – July',
+        season: 'Monsoon (बरसात)',
+        crops: 'Rice (Paddy / धान), Soybean (सोयाबीन), Maize (मक्का), Cotton (कपास), Bajra (बाजरा), Arhar (अरहर)',
+        harvest: 'September – October',
+        npk: 'NPK 100:50:50 kg/ha + Zinc Sulphate 25 kg/ha',
+      },
+      {
+        months: 'August – September',
+        season: 'Late Monsoon (देर की बरसात)',
+        crops: 'Cauliflower (फूलगोभी), Tomato (टमाटर), Chilli (मिर्च), Radish (मूली), Spinach (पालक)',
+        harvest: 'November – January',
+        npk: 'Organic FYM + NPK 80:40:40 kg/ha',
+      },
+      {
+        months: 'October – November',
+        season: 'Early Winter (शुरुआती सर्दी)',
+        crops: 'Wheat (गेहूं), Mustard (सरसों), Gram (चना), Pea (मटर), Potato (आलू), Garlic (लहसुन)',
+        harvest: 'March – April',
+        npk: 'NPK 120:60:40 kg/ha (split Nitrogen doses)',
+      },
+      {
+        months: 'December – February',
+        season: 'Peak Winter (कड़ाके की सर्दी)',
+        crops: 'Late Wheat (पछेती गेहूं), Onion (प्याज), Carrot (गाजर), Cabbage (पत्तागोभी), Methi (मेथी)',
+        harvest: 'April – May',
+        npk: 'NPK 100:50:40 kg/ha + Light irrigation',
+      },
+      {
+        months: 'March – May',
+        season: 'Summer (गर्मी)',
+        crops: 'Watermelon (तरबूज), Muskmelon (खरबूजा), Cucumber (खीरा), Moong (मूंग), Bhindi (भिंडी), Sunflower',
+        harvest: 'May – June',
+        npk: 'Vermicompost / FYM + NPK 60:40:40 kg/ha',
+      },
+    ];
+
+    function renderCalendar() {
+      const selected = document.getElementById('monthFilter').value;
+      const rows = selected === 'All'
+        ? CALENDAR_DATA
+        : CALENDAR_DATA.filter((r) => r.months === selected);
+
+      document.getElementById('calendarBody').innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td><strong>${r.months}</strong></td>
+            <td><span class="badge">${r.season}</span></td>
+            <td>${r.crops}</td>
+            <td>${r.harvest}</td>
+            <td>${r.npk}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    document.getElementById('monthFilter').addEventListener('change', renderCalendar);
+    renderCalendar();
+  </script>
+</body>
+</html>

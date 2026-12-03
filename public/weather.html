@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="card">
+          <h3 style="color:var(--primary); margin-bottom:4px;">🌤️ All India State & District Weather</h3>
+          <p style="font-size:0.88rem; color:var(--muted); margin-bottom:14px;">
+            Select any State/UT and District across India (or search any city) for live weather & 5-day forecast
+          </p>
+
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="stateSelect">State / UT</label>
+              <select id="stateSelect" class="select"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="districtSelect">District</label>
+              <select id="districtSelect" class="select"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="customCity">Or Search Any City / Tehsil</label>
+              <div style="display:flex; gap:8px;">
+                <input id="customCity" class="input" placeholder="e.g. Sehore, Kota..." />
+                <button id="searchCityBtn" class="btn btn-primary btn-sm">Check</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="weatherBanner" class="weather-banner">Loading weather data...</div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/india-districts.js"></script>
+  <script>
+    initLayout('weather', '🌤️ Weather Dashboard');
+
+    const stateSel = document.getElementById('stateSelect');
+    const distSel = document.getElementById('districtSelect');
+
+    function populateStates() {
+      const states = Object.keys(INDIA_STATES_DISTRICTS).sort();
+      stateSel.innerHTML = states.map((s) => `<option value="${s}">${s}</option>`).join('');
+      stateSel.value = 'Madhya Pradesh';
+      populateDistricts('Madhya Pradesh', 'Indore');
+    }
+
+    function populateDistricts(state, defaultDistrict = '') {
+      const districts = INDIA_STATES_DISTRICTS[state] || [];
+      distSel.innerHTML = districts.map((d) => `<option value="${d}">${d}</option>`).join('');
+      if (defaultDistrict && districts.includes(defaultDistrict)) {
+        distSel.value = defaultDistrict;
+      }
+      loadWeather(distSel.value);
+    }
+
+    async function loadWeather(cityName) {
+      const city = (cityName || distSel.value || 'Indore').trim();
+      const banner = document.getElementById('weatherBanner');
+      banner.innerHTML = 'Loading weather...';
+      try {
+        const w = await apiFetch(`/weather?city=${encodeURIComponent(city)}`);
+        banner.innerHTML = `
+          <div style="font-size:0.85rem; opacity:0.88;">
+            ${w.source === 'openweather' ? 'Live OpenWeather API' : 'Weather Advisory Mode (Add OPENWEATHER_API_KEY in backend/.env for live satellite data)'}
+          </div>
+          <h2 style="font-size:2rem; font-weight:800; margin:6px 0;">${w.city} — ${w.temp}°C (${w.condition})</h2>
+          <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:0.95rem;">
+            <span>💧 Humidity: ${w.humidity}%</span>
+            <span>💨 Wind Speed: ${w.windSpeed} km/h</span>
+            <span>🌧️ Rainfall: ${w.rainfall}</span>
+          </div>
+          <h4 style="margin-top:20px; margin-bottom:8px;">5-Day Forecast</h4>
+          <div class="forecast-grid">
+            ${(w.forecast || [])
+              .map(
+                (f) => `
+                <div class="forecast-box">
+                  <div style="font-size:0.8rem; opacity:0.85;">${f.date}</div>
+                  <div style="font-size:1.3rem; font-weight:800; margin:4px 0;">${f.temp}°C</div>
+                  <div style="font-size:0.8rem; text-transform:capitalize;">${f.condition}</div>
+                </div>`
+              )
+              .join('')}
+          </div>
+        `;
+      } catch (err) {
+        banner.textContent = 'Unable to load weather data.';
+      }
+    }
+
+    stateSel.addEventListener('change', () => populateDistricts(stateSel.value));
+    distSel.addEventListener('change', () => loadWeather(distSel.value));
+    document.getElementById('searchCityBtn').addEventListener('click', () => {
+      const custom = document.getElementById('customCity').value.trim();
+      if (custom) loadWeather(custom);
+    });
+
+    populateStates();
+  </script>
+</body>
+</html>

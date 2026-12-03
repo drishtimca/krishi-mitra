@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Farming Assistant – Krishi Mitra</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="color:var(--primary);">🤖 Krishi Mitra AI Assistant (Hindi & English)</h3>
+            <button id="clearHistoryBtn" class="btn btn-danger btn-sm">Clear History</button>
+          </div>
+          <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
+            Ask questions about crops, soil, irrigation, or pests. AI responses are informative and cautious.
+          </p>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <button class="btn btn-outline btn-sm sample-q">How to take care of wheat crops?</button>
+            <button class="btn btn-outline btn-sm sample-q">Why are crop leaves turning yellow?</button>
+            <button class="btn btn-outline btn-sm sample-q">What is the best sowing season for rice?</button>
+            <button class="btn btn-outline btn-sm sample-q">गेहूं की फसल में पहली सिंचाई कब करें?</button>
+          </div>
+
+          <div id="errBox" class="alert alert-error" style="display:none;"></div>
+
+          <form id="chatForm" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select id="chatLang" class="select" style="width:140px;">
+              <option value="en">English</option>
+              <option value="hi">Hindi (हिंदी)</option>
+            </select>
+            <input id="questionInput" class="input" style="flex:1; min-width:220px;" required placeholder="Type your farming question..." />
+            <button type="submit" id="askBtn" class="btn btn-primary">Ask AI</button>
+          </form>
+        </div>
+
+        <div id="chatList" class="chat-box"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    initLayout('assistant', '🤖 AI Farming Assistant');
+
+    async function loadHistory() {
+      const list = await apiFetch('/ai/history');
+      const container = document.getElementById('chatList');
+      if (list.length === 0) {
+        container.innerHTML = '<div class="card" style="color:var(--muted);">No chat history yet. Ask a question above!</div>';
+        return;
+      }
+      container.innerHTML = list
+        .map(
+          (item) => `
+          <div class="chat-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge">${item.provider === 'gemini' ? 'Google Gemini AI' : 'Krishi Mitra Smart Guide'}</span>
+              <span style="font-size:0.8rem; color:var(--muted);">${new Date(item.createdAt).toLocaleString()}</span>
+            </div>
+            <div style="font-weight:700; color:var(--primary);">Q: ${item.userQuestion}</div>
+            <div class="chat-answer">${item.aiResponse}</div>
+          </div>`
+        )
+        .join('');
+    }
+
+    async function sendQuestion(q) {
+      const errBox = document.getElementById('errBox');
+      const btn = document.getElementById('askBtn');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Thinking...';
+
+      try {
+        const language = document.getElementById('chatLang').value;
+        await apiFetch('/ai/chat', {
+          method: 'POST',
+          body: JSON.stringify({ question: q, language }),
+        });
+        document.getElementById('questionInput').value = '';
+        await loadHistory();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ask AI';
+      }
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('questionInput').value.trim();
+      if (q) sendQuestion(q);
+    });
+
+    document.querySelectorAll('.sample-q').forEach((btn) => {
+      btn.addEventListener('click', () => sendQuestion(btn.textContent));
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+      await apiFetch('/ai/history', { method: 'DELETE' });
+      loadHistory();
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>
